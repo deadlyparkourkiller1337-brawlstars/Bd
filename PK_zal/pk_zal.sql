@@ -148,13 +148,13 @@ JOIN Session s ON c.client_id = s.client_id
 WHERE s.start_time >= '2026-12-01' AND s.start_time < '2027-01-01'
 GROUP BY c.client_id, c.full_name
 ORDER BY sessions_count DESC
-LIMIT 1;
+FETCH FIRST 1 ROW ONLY;
 
--- 2. Самая длинная сессия
+--- 2. Самая длинная сессия
 SELECT session_id, client_id, pc_id, start_time, end_time, TIMESTAMPDIFF(MINUTE, start_time, end_time) AS duration_minutes
 FROM Session
 ORDER BY duration_minutes DESC
-LIMIT 1;
+FETCH FIRST 1 ROW ONLY;
 
 -- 3. Сколько заработали за текущий месяц
 SELECT SUM(total_cost) AS monthly_revenue
@@ -168,7 +168,7 @@ JOIN Zone z ON c.zone_id = z.zone_id
 JOIN Session s ON c.pc_id = s.pc_id
 GROUP BY c.pc_id, z.name
 ORDER BY usage_count ASC
-LIMIT 1;
+FETCH FIRST 1 ROW ONLY;
 
 -- 5. Сколько в среднем длится одна сессия у каждого компьютера 
 SELECT pc_id, AVG(TIMESTAMPDIFF(MINUTE, start_time, end_time)) AS avg_duration_minutes
