@@ -147,11 +147,12 @@ FROM Client c
 JOIN Session s ON c.client_id = s.client_id
 WHERE s.start_time >= '2026-12-01' AND s.start_time < '2027-01-01'
 GROUP BY c.client_id, c.full_name
-ORDER BY sessions_count DESC
+ORDER BY sessions_count DESC, c.client_id
 FETCH FIRST 1 ROW ONLY;
 
---- 2. Самая длинная сессия
-SELECT session_id, client_id, pc_id, start_time, end_time, TIMESTAMPDIFF(MINUTE, start_time, end_time) AS duration_minutes
+-- 2. Самая длинная сессия
+SELECT session_id, client_id, pc_id, start_time, end_time,
+       TIMESTAMPDIFF(MINUTE, start_time, end_time) AS duration_minutes
 FROM Session
 ORDER BY duration_minutes DESC
 FETCH FIRST 1 ROW ONLY;
@@ -167,11 +168,12 @@ FROM Computer c
 JOIN Zone z ON c.zone_id = z.zone_id
 JOIN Session s ON c.pc_id = s.pc_id
 GROUP BY c.pc_id, z.name
-ORDER BY usage_count ASC
+ORDER BY usage_count ASC, c.pc_id
 FETCH FIRST 1 ROW ONLY;
 
--- 5. Сколько в среднем длится одна сессия у каждого компьютера 
+-- 5. Сколько в среднем длится одна сессия у каждого компьютера
 SELECT pc_id, AVG(TIMESTAMPDIFF(MINUTE, start_time, end_time)) AS avg_duration_minutes
 FROM Session
 GROUP BY pc_id
 ORDER BY pc_id;
+
