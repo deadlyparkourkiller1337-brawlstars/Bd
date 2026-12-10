@@ -1,32 +1,33 @@
+-- Создание таблиц
 CREATE TABLE Zone (
-    zone_id INT PRIMARY KEY AUTO_INCREMENT,
+    zone_id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE CPU (
-    cpu_id INT PRIMARY KEY AUTO_INCREMENT,
+    cpu_id SERIAL PRIMARY KEY,
     model VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE GPU (
-    gpu_id INT PRIMARY KEY AUTO_INCREMENT,
+    gpu_id SERIAL PRIMARY KEY,
     model VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE Genre (
-    genre_id INT PRIMARY KEY AUTO_INCREMENT,
+    genre_id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE Client (
-    client_id INT PRIMARY KEY AUTO_INCREMENT,
+    client_id SERIAL PRIMARY KEY,
     full_name VARCHAR(150) NOT NULL,
     telephone VARCHAR(20) NOT NULL,
     balance DECIMAL(10, 2) DEFAULT 0.00
 );
 
 CREATE TABLE Computer (
-    pc_id INT PRIMARY KEY AUTO_INCREMENT,
+    pc_id SERIAL PRIMARY KEY,
     zone_id INT NOT NULL,
     cpu_id INT NOT NULL,
     ram_capacity VARCHAR(50) NOT NULL,
@@ -37,7 +38,7 @@ CREATE TABLE Computer (
 );
 
 CREATE TABLE Game (
-    game_id INT PRIMARY KEY AUTO_INCREMENT,
+    game_id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     genre_id INT NOT NULL,
     FOREIGN KEY (genre_id) REFERENCES Genre(genre_id)
@@ -52,16 +53,17 @@ CREATE TABLE Installed_Games (
 );
 
 CREATE TABLE Session (
-    session_id INT PRIMARY KEY AUTO_INCREMENT,
+    session_id SERIAL PRIMARY KEY,
     client_id INT NOT NULL,
     pc_id INT NOT NULL,
-    start_time DATETIME NOT NULL,
-    end_time DATETIME,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP,
     total_cost DECIMAL(10, 2),
     FOREIGN KEY (client_id) REFERENCES Client(client_id),
     FOREIGN KEY (pc_id) REFERENCES Computer(pc_id)
 );
 
+-- Заполнение данными
 INSERT INTO Zone (name) VALUES
 ('Standard'),
 ('VIP'),
@@ -152,8 +154,9 @@ FETCH FIRST 1 ROW ONLY;
 
 -- 2. Самая длинная сессия
 SELECT session_id, client_id, pc_id, start_time, end_time,
-       TIMESTAMPDIFF(MINUTE, start_time, end_time) AS duration_minutes
+       ROUND(EXTRACT(EPOCH FROM (end_time - start_time)) / 60) AS duration_minutes
 FROM Session
+WHERE end_time IS NOT NULL
 ORDER BY duration_minutes DESC
 FETCH FIRST 1 ROW ONLY;
 
@@ -166,14 +169,15 @@ WHERE start_time >= '2026-12-01' AND start_time < '2027-01-01';
 SELECT c.pc_id, z.name AS zone_name, COUNT(s.session_id) AS usage_count
 FROM Computer c
 JOIN Zone z ON c.zone_id = z.zone_id
-JOIN Session s ON c.pc_id = s.pc_id
+LEFT JOIN Session s ON c.pc_id = s.pc_id
 GROUP BY c.pc_id, z.name
 ORDER BY usage_count ASC, c.pc_id
 FETCH FIRST 1 ROW ONLY;
 
 -- 5. Сколько в среднем длится одна сессия у каждого компьютера
-SELECT pc_id, AVG(TIMESTAMPDIFF(MINUTE, start_time, end_time)) AS avg_duration_minutes
+SELECT pc_id, 
+       ROUND(AVG(EXTRACT(EPOCH FROM (end_time - start_time)) / 60), 2) AS avg_duration_minutes
 FROM Session
+WHERE end_time IS NOT NULL
 GROUP BY pc_id
 ORDER BY pc_id;
-
